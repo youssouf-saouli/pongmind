@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+league/
+models/*.pth
+!models/pong_mlp.pth
+!models/pong_atari_dqn.pth
+
+# private notes
+/LEARNING.md

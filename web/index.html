@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PongMind — play Pong against an AI that taught itself</title>
+<meta name="description" content="PongMind: a Deep Q-Network trained with reinforcement learning (PyTorch) plays Pong live in your browser. Watch its Q-values as it thinks.">
+<meta name="author" content="Youssouf SAOULI"><meta name="theme-color" content="#2B1303">
+<link rel="canonical" href="https://yous-ai.github.io/pongmind/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="PongMind">
+<meta property="og:title" content="PongMind — play Pong against an AI that taught itself">
+<meta property="og:description" content="A reinforcement-learning agent playing live in your browser, with its Q-values on screen.">
+<meta property="og:url" content="https://yous-ai.github.io/pongmind/"><meta property="og:image" content="https://yous-ai.github.io/pongmind/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+<link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"PongMind","description":"Deep Q-Network Pong agent playable in the browser.","author":{"@type":"Person","name":"Youssouf SAOULI","url":"https://github.com/yous-ai"},"codeRepository":"https://github.com/yous-ai/pongmind","programmingLanguage":["Python","JavaScript"],"license":"https://opensource.org/licenses/MIT"}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Atari 2600 Pong colours, sampled from the emulated game: field, left paddle, right paddle, walls and ball */
+:root{--field:#904811;--left:#D5824A;--right:#5CBA5C;--ink:#ECECEC;--bg:#2B1303;--surf:#42200A;--muted:#F2D9C6;--line:#7E4A24;--font-display:'Silkscreen',monospace;--font-body:'Space Mono',ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 var(--font-body);min-height:100vh}
+a{color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.nav{max-width:1120px;margin:0 auto;padding:18px 20px;display:flex;align-items:center;gap:14px}
+.lockup{display:inline-flex;align-items:center;gap:12px}.lockup .x{font:700 20px var(--font-body);color:var(--muted)}.lockup img.atari{height:34px;width:auto}.pongmark{font:700 17px var(--font-display);letter-spacing:.12em;border:2px solid var(--ink);padding:2px 8px}
+.nav img{height:34px;display:block}.sp{flex:1}
+.lang{display:inline-flex;border:2px solid var(--ink)}
+.lang button{font:700 13px var(--font-body);min-width:48px;min-height:44px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.gh{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:2px solid var(--line);color:var(--ink);text-decoration:none}
+.gh:hover{border-color:var(--ink)}.gh svg{width:18px;height:18px}
+header.hero{position:relative;overflow:hidden;margin:0 0 34px;padding:34px 20px 30px;text-align:center;background:var(--field);border:solid var(--ink);border-width:14px 0}
+.hero::before,.hero::after{content:"";position:absolute;width:16px;height:84px}
+.hero::before{left:max(20px,calc(50% - 560px));top:30px;background:var(--left)}.hero::after{right:max(20px,calc(50% - 560px));bottom:26px;background:var(--right)}
+.hero .ball{position:absolute;right:max(110px,calc(50% - 440px));bottom:92px;width:12px;height:18px;background:var(--ink)}
+.kick{color:var(--muted);font:700 12px var(--font-body);letter-spacing:.2em;text-transform:uppercase;margin:0}
+h1{font:700 clamp(40px,8vw,88px)/1 var(--font-display);margin:10px 0;color:var(--ink)}
+@media(min-width:701px){.tag,.lead{text-wrap:balance}}.tag{color:var(--ink);max-width:640px;margin:0 auto}
+h2.sec{font:400 clamp(20px,3vw,28px) var(--font-display);margin:0 0 6px;text-align:center}
+.lead{color:var(--muted);text-align:center;max-width:720px;margin:0 auto 18px;font-size:14px}
+.arena{max-width:1120px;margin:0 auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px;align-items:start}
+.screen{border:2px solid var(--ink);background:var(--field);padding:0}
+.screen canvas[hidden],.screen #ca[hidden]{display:none}.screen #ca{display:block;width:100%;aspect-ratio:4/3;image-rendering:pixelated;background:var(--field)}.badge{margin:0;padding:6px 10px;background:var(--surf);border-top:2px solid var(--ink);color:var(--muted);font-size:12px}
+.screen canvas{display:block;width:100%;aspect-ratio:4/3;touch-action:none;background:var(--field);image-rendering:pixelated}
+.side{background:var(--surf);border:2px solid var(--line);padding:18px}
+.side h2{font:400 13px var(--font-display);color:var(--muted);margin:0 0 14px;letter-spacing:.04em}
+.qb{margin:0 0 16px}.qb .row{display:flex;justify-content:space-between;font:700 13px var(--font-body);color:var(--muted)}
+.qb .row span{font-family:var(--font-display);font-weight:400}
+.meter{height:16px;border:2px solid var(--line);margin-top:6px}
+.meter i{display:block;height:100%;background:var(--left);opacity:.6;transition:width .12s linear}
+.qb.best .meter i{background:var(--right);opacity:1}.qb.best .row{color:var(--ink)}
+.keys{margin-top:18px;border-top:2px dashed var(--line);padding-top:14px;color:var(--muted);font-size:13px}
+.keys strong{display:block;color:var(--left);font:400 13px var(--font-display);margin-bottom:8px}
+kbd{display:inline-grid;place-items:center;min-width:40px;height:40px;margin:2px;border:2px solid var(--ink);border-bottom-width:5px;font:700 15px var(--font-body);color:var(--ink)}
+.ctrls{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{font:700 14px var(--font-body);min-height:48px;padding:0 20px;background:transparent;color:var(--ink);border:2px solid var(--ink);cursor:pointer;text-transform:uppercase;letter-spacing:.05em}
+.btn:hover{background:var(--surf)}
+.btn[aria-pressed=true]{background:var(--left);border-color:var(--left);color:var(--bg)}#mAtari[aria-pressed=true]{background:var(--right);border-color:var(--right)}
+.cards{margin:54px 0 0;padding:38px max(20px,calc(50% - 540px));background:var(--field);border:solid var(--ink);border-width:14px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.cards article{background:var(--bg);border-top:8px solid var(--left);padding:20px}.cards article:nth-of-type(2){border-color:var(--ink)}.cards article:nth-of-type(3){border-color:var(--right)}
+.cards h3{font:400 18px var(--font-display);margin:0 0 8px}.cards p{margin:0;color:var(--muted);font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:26px 20px 40px}
+@media(max-width:560px){.nav{gap:6px;padding:14px 10px}.gh{padding:0 8px}.lockup .x{display:none}.lang button{min-width:40px}.lockup img.atari{height:34px;width:auto}.pongmark{font-size:12px}.lockup img.atari{height:26px}.nav img{height:26px;width:auto}.lockup{gap:6px}}
+@media(max-width:860px){.arena{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.gh span{display:none}}
+@media(max-width:560px){.lead{padding:0 14px}.lang,.gh{flex:none}.lang button,.gh{min-width:44px;justify-content:center}}
+@media(max-width:700px){header.hero{padding:26px 34px 26px;border-width:10px 0;margin-bottom:26px}.hero::before,.hero::after{width:10px;height:52px}.hero::before{left:12px;top:22px}.hero::after{right:12px;bottom:20px}.hero .ball{display:none}.cards{padding:28px 20px;border-width:10px 0}}
+@media(max-width:400px){.nav{gap:4px;padding:14px 8px}.nav img{height:21px}.lockup{gap:5px}.lockup img.atari{height:22px}.pongmark{font-size:10px;letter-spacing:.06em;padding:2px 5px}}
+/* phones: turn-your-phone prompt in portrait, play mode in landscape (classes set by layout()) */
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.screen{position:relative}
+.turn,.thumb,.ready,#fs{display:none}
+body.is-phone #fs{display:inline-block}body.is-phone #fs[hidden]{display:none}
+body.is-turn .turn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:absolute;inset:0;z-index:2;padding:16px;text-align:center;background:var(--field)}
+body.is-turn .screen{min-height:380px}body.is-turn .badge,body.is-turn .lead{display:none}
+.turn svg{width:92px;height:92px}.turn svg .ph{transform-origin:48px 48px;animation:turn 3s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes turn{0%,20%{transform:rotate(0)}50%,85%{transform:rotate(90deg)}100%{transform:rotate(90deg);opacity:0}}
+.turn b{font:400 20px/1.2 var(--font-display)}.turn p{margin:0;color:var(--muted);font-size:13px;max-width:30ch}
+.turn .any{background:none;border:0;color:var(--muted);font:400 13px var(--font-body);text-decoration:underline;min-height:44px;padding:0 12px;cursor:pointer}
+body.is-wait .ready{display:grid;place-items:center;position:absolute;inset:0;z-index:2;font:400 28px var(--font-display);text-shadow:2px 2px 0 var(--bg),-2px -2px 0 var(--bg),2px -2px 0 var(--bg),-2px 2px 0 var(--bg);pointer-events:none}
+html.playing,html.playing body{overflow:hidden;overscroll-behavior:none}
+.playing .nav,.playing .hero,.playing .sec,.playing .side,.playing .cards,.playing footer,.playing .badge{display:none}
+.playing .lead{position:fixed;inset:0;z-index:21;display:none;align-content:center;max-width:none;padding:0 22vw;margin:0;pointer-events:none}.playing .is-nogame .lead{display:grid}
+.playing .arena{--h:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));position:fixed;inset:0;z-index:20;max-width:none;margin:0;background:var(--bg);grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:100%;gap:0;align-items:stretch;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@supports(height:100dvh){.playing .arena{--h:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}}
+.playing .screen{grid-column:2;grid-row:1;border:0;align-self:center}
+.playing .screen canvas,.playing .screen #ca{width:min(calc(var(--h)*4/3),calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 170px))}
+.playing .thumb{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px}
+.thumb img{width:34px;height:auto;display:block}.thumb .hint{color:var(--muted);font-size:11px;line-height:1.35;text-align:center}.thumb .hint svg{display:block;width:26px;height:60px;margin:0 auto 6px}
+.playing .watching .hint{visibility:hidden}
+.thumb .close{width:44px;height:44px;border:2px solid var(--line);background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}.thumb .close svg{width:18px;height:18px}
+.playing .ctrls{grid-column:3;grid-row:1;flex-direction:column;flex-wrap:nowrap;gap:8px;align-items:center;justify-content:center;padding:8px 6px}
+.playing .ctrls .btn{width:100%;max-width:120px;min-height:44px;padding:4px 2px;font-size:11px;line-height:1.25;letter-spacing:0;touch-action:manipulation}
+@media(max-width:700px){.playing .ctrls{padding:6px 3px}.playing .ctrls .btn{font-size:10px;padding:4px 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="nav"><span class="lockup"><img src="brand/logo-dark.svg" alt="PongMind" width="153" height="34"><span class="x" aria-hidden="true">×</span><img class="atari" src="brand/atari-logo.svg" alt="Atari" width="31" height="34"><span class="pongmark">PONG</span></span><span class="sp"></span>
+<div class="lang" role="group" aria-label="Language"><button data-l="en" aria-pressed="true">EN</button><button data-l="fr" aria-pressed="false">FR</button></div>
+<a class="gh" href="https://github.com/yous-ai/pongmind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.3 6.4-1.5 6.4-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.7 16 2.5a13.4 13.4 0 0 0-7 0C6.3.7 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.5 3.3 6.7 6.4 7a3.4 3.4 0 0 0-.9 2.6V22"/></svg><span>GitHub</span></a></nav>
+<header class="hero"><p class="kick" data-i18n="kick"></p><h1>PongMind</h1><p class="tag" data-i18n="tag"></p><i class="ball" aria-hidden="true"></i></header>
+<h2 class="sec" data-i18n="demo.h"></h2><p class="lead" id="st" role="status"></p>
+<main class="arena">
+<div class="thumb"><img src="brand/mark-dark.svg" alt="PongMind" width="34" height="34"><div class="hint" aria-hidden="true"><svg viewBox="0 0 26 60" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4v52M5 12l8-8 8 8M5 48l8 8 8-8"/></svg><span data-i18n="thumb"></span></div><button class="close" id="close" data-i18n-aria="close"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
+<div class="screen"><canvas id="ca" width="160" height="210" aria-label="Atari Pong (emulated)" hidden></canvas><canvas id="c" width="640" height="480" aria-label="Pong game" hidden></canvas><p class="badge" id="badge"></p>
+<div class="turn" id="turn" role="group" aria-labelledby="turnT"><svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><g class="ph"><rect x="29" y="14" width="38" height="68" rx="6"/><path d="M42 75h12" stroke-width="3"/><path d="M39 24v14M57 52v14" stroke-width="5"/><rect x="46" y="42" width="5" height="5" fill="currentColor" stroke="none"/></g></svg><b id="turnT" data-i18n="turn.t"></b><p data-i18n="turn.p"></p><button class="btn" id="turnFs" data-i18n="fs" hidden></button><button class="any" id="any" data-i18n="turn.any"></button></div><div class="ready" aria-hidden="true" data-i18n="ready"></div></div>
+<aside class="side" aria-live="off"><h2 data-i18n="q"></h2><div id="qv"></div>
+<div class="keys"><strong data-i18n="ctrl"></strong><kbd>↑</kbd><kbd>↓</kbd> <kbd>W</kbd><kbd>S</kbd><p data-i18n="keys" style="margin:8px 0 0"></p></div></aside>
+<div class="ctrls"><button class="btn" id="mPlay" aria-pressed="true" data-i18n="m.play"></button><button class="btn" id="mAtari" aria-pressed="false" data-i18n="m.atari"></button><button class="btn" id="restart" data-i18n="restart"></button><button class="btn" id="fs" data-i18n="fs" hidden></button></div>
+</main>
+<section class="cards">
+<article><h3 data-i18n="h1"></h3><p data-i18n="t1"></p></article>
+<article><h3 data-i18n="h2"></h3><p data-i18n="t2"></p></article>
+<article><h3 data-i18n="h3"></h3><p data-i18n="t3"></p></article>
+</section>
+<footer>© Youssouf SAOULI · <a href="https://github.com/yous-ai/pongmind" data-i18n="src"></a> · MIT<br><span data-i18n="disc"></span></footer>
+<script src="i18n.js"></script>
+<script src="pong.js"></script>
+<script src="atari.js"></script>
+<script>
+// Two modes: "You vs AI" and "AI vs real Atari".
+// Real Atari = ALE WebAssembly (atari.js). If the trained CNN isn't published yet or ALE can't load,
+// "You vs AI" falls back to the browser recreation (pong.js) and says so.
+const P=PongDemo,gs=P.g,A=AtariMode,cv=$("c"),ca=$("ca"),ctx=cv.getContext("2d");
+function $(id){return document.getElementById(id);}
+let mode="play",engine="none",aleState="loading",keys={},touchY=null,overT=0,actx=null,lastQ=[0,0,0],raf=0;
+function status(){const st=$("st"),b=$("badge");
+ if(aleState==="loading"){st.textContent=t("st.loading");b.textContent="";return;}
+ if(mode==="atari"&&engine==="none"){st.textContent=t(aleState==="nomodel"?"st.training":"st.noale");b.textContent="";return;}
+ st.textContent=t(mode==="play"?(engine==="atari"?"st.play.atari":"st.play.rec"):"st.atari");
+ b.textContent=t(engine==="atari"?"badge.atari":"badge.rec");}
+function setMode(m){mode=m;pageView=false;$("mPlay").setAttribute("aria-pressed",m==="play");$("mAtari").setAttribute("aria-pressed",m==="atari");start();}
+function start(){A.ready&&A.stop();cancelAnimationFrame(raf);
+ const realOK=aleState==="ready";
+ engine=realOK?"atari":(mode==="play"?"rec":"none");
+ ca.hidden=engine!=="atari";cv.hidden=engine!=="rec";
+ if(engine==="atari")A.start(mode==="play"?"play":"watch");
+ else if(engine==="rec"){P.reset();raf=requestAnimationFrame(tick);}
+ document.body.classList.toggle("is-nogame",engine==="none");document.querySelector(".arena").classList.toggle("watching",mode!=="play");status();layout();}
+$("mPlay").onclick=()=>setMode("play");$("mAtari").onclick=()=>setMode("atari");$("restart").onclick=()=>{pageView=false;start();};
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();keys[k]=1;if(["arrowup","arrowdown"].includes(k)&&mode==="play")e.preventDefault();});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=0);
+cv.addEventListener("pointermove",e=>{if(!playing()&&(e.buttons||e.pointerType==="touch")){const r=cv.getBoundingClientRect();touchY=(e.clientY-r.top)*P.H/r.height;}});
+for(const ev of ["pointerup","pointercancel"]){cv.addEventListener(ev,()=>touchY=null);ca.addEventListener(ev,()=>A.setPointer(null));}
+ca.addEventListener("pointermove",e=>{if(!playing()&&mode==="play"&&(e.buttons||e.pointerType==="touch")){const r=ca.getBoundingClientRect();A.setPointer((e.clientY-r.top)*210/r.height);}});
+// Phones. Portrait: the game is paused behind a "turn your phone" prompt. Landscape: full-height play mode.
+// Tablets and laptops never match these two queries.
+const mqP=matchMedia("(pointer:coarse) and (orientation:portrait) and (max-width:600px)"),mqL=matchMedia("(pointer:coarse) and (orientation:landscape) and (max-height:500px)");
+const root=document.documentElement,fsOK=!!(root.requestFullscreen||root.webkitRequestFullscreen),fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+var anyway,pageView,paused,resumeT,thumbId;
+function playing(){return root.classList.contains("playing");}
+function layout(){
+ if(!mqL.matches)pageView=false;
+ const turn=mqP.matches&&!anyway,B=document.body.classList;
+ root.classList.toggle("playing",mqL.matches&&!pageView);B.toggle("is-phone",mqP.matches||mqL.matches);B.toggle("is-turn",turn);
+ $("fs").hidden=$("turnFs").hidden=!fsOK;
+ if(turn){clearTimeout(resumeT);B.remove("is-wait");release();paused=A.paused=true;}
+ else if(paused&&!B.contains("is-wait")){B.toggle("is-wait",engine!=="none");resumeT=setTimeout(()=>{B.remove("is-wait");paused=A.paused=false;},engine==="none"?0:900);} // a moment to place the thumb
+}
+function release(){thumbId=null;touchY=null;A.setPointer(null);}
+mqP.addEventListener("change",layout);mqL.addEventListener("change",()=>{release();layout();});
+$("any").onclick=()=>{anyway=true;layout();};
+$("close").onclick=()=>{pageView=true;release();layout();scrollTo(0,0);};
+async function fullscreen(){
+ try{if(fsEl())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  else{pageView=false;await (root.requestFullscreen||root.webkitRequestFullscreen).call(root,{navigationUI:"hide"});await screen.orientation.lock("landscape");}}catch(e){/* not supported: the prompt and the landscape mode still work */}
+ layout();}
+$("fs").onclick=$("turnFs").onclick=fullscreen;
+for(const ev of ["fullscreenchange","webkitfullscreenchange"])document.addEventListener(ev,fsLabel);
+function fsLabel(){$("fs").textContent=t(fsEl()?"fs.exit":"fs");}
+// play mode: a thumb anywhere on the left half drives the paddle
+const arena=document.querySelector(".arena");
+function thumb(e){const c=engine==="atari"?ca:cv,r=c.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;if(engine==="atari")A.setPointer(y*210);else touchY=y*P.H;}
+arena.addEventListener("pointerdown",e=>{if(!playing()||mode!=="play"||thumbId!=null||e.clientX>innerWidth/2||e.target.closest("button"))return;thumbId=e.pointerId;arena.setPointerCapture(e.pointerId);thumb(e);});
+arena.addEventListener("pointermove",e=>{if(e.pointerId===thumbId)thumb(e);});
+for(const ev of ["pointerup","pointercancel"])arena.addEventListener(ev,e=>{if(e.pointerId===thumbId)release();});
+A.onFrame=s=>{if(s.q){const q=s.q;lastQ=[Math.max(q[0],q[1]),Math.max(q[2],q[4]),Math.max(q[3],q[5])];drawQ();}};
+function human(){if(touchY!=null){if(touchY<gs.oy-6)return 1;if(touchY>gs.oy+6)return 2;return 0;}if(keys.arrowup||keys.w||keys.z)return 1;if(keys.arrowdown||keys.s)return 2;return 0;}
+let nextT=0;
+function tick(now){if(engine!=="rec")return;
+ if(now<nextT-2){raf=requestAnimationFrame(tick);return;}nextT=Math.max(nextT+1000/60,now); /* 60 Hz on 120/144 Hz screens */
+ if(paused){raf=requestAnimationFrame(tick);return;}
+ if(gs.over){if(++overT>180){overT=0;P.reset();}}else{lastQ=P.qvalues(P.state());P.step(lastQ.indexOf(Math.max(...lastQ)),human());}
+ draw();drawQ();raf=requestAnimationFrame(tick);}
+const D=["1111"+"1001"+"1001"+"1001"+"1111","0010"+"0110"+"0010"+"0010"+"0111","1111"+"0001"+"1111"+"1000"+"1111","1111"+"0001"+"0111"+"0001"+"1111","1001"+"1001"+"1111"+"0001"+"0001","1111"+"1000"+"1111"+"0001"+"1111","1111"+"1000"+"1111"+"1001"+"1111","1111"+"0001"+"0001"+"0001"+"0001","1111"+"1001"+"1111"+"1001"+"1111","1111"+"1001"+"1111"+"0001"+"1111"];
+function num(n,x,y,c){const s=String(n);let px=x-(s.length*5*c-c)/2;for(const ch of s){const m=D[+ch];for(let i=0;i<20;i++)if(m[i]==="1")ctx.fillRect(px+(i%4)*c,y+Math.floor(i/4)*c,c,c);px+=5*c;}}
+const COL={field:"#904811",left:"#D5824A",right:"#5CBA5C",ink:"#ECECEC",net:"#B5743F",text:"#F2D9C6"}; // same as the Atari 2600 game
+function draw(){ctx.fillStyle=COL.field;ctx.fillRect(0,0,P.W,P.H);
+ ctx.fillStyle=COL.net;for(let y=P.WALL+6;y<P.H-P.WALL;y+=24)ctx.fillRect(P.W/2-3,y,6,12);
+ ctx.fillStyle=COL.ink;ctx.fillRect(0,0,P.W,P.WALL);ctx.fillRect(0,P.H-P.WALL,P.W,P.WALL);
+ ctx.fillStyle=COL.left;num(gs.os,P.W/2-90,34,10);ctx.fillRect(40,gs.oy-P.PH/2,P.PW,P.PH);
+ ctx.fillStyle=COL.right;num(gs.as,P.W/2+90,34,10);ctx.fillRect(P.W-40-P.PW,gs.ay-P.PH/2,P.PW,P.PH);
+ ctx.fillStyle=COL.ink;if(!gs.wait)ctx.fillRect(gs.bx-P.BALL/2,gs.by-P.BALL/2,P.BALL,P.BALL);
+ ctx.font="14px Silkscreen";ctx.textAlign="center";ctx.fillStyle=COL.text;ctx.fillText(t("you"),P.W/2-90,108);ctx.fillText(t("ai"),P.W/2+90,108);
+ if(gs.over){ctx.fillStyle="#2B1303";ctx.fillRect(0,P.H/2-40,P.W,80);ctx.font="36px Silkscreen";ctx.fillStyle=COL.ink;ctx.fillText((gs.as>gs.os?t("ai"):t("you"))+" "+t("win"),P.W/2,P.H/2+12);}}
+const qEl=$("qv");
+function drawQ(){const mn=Math.min(...lastQ),mx=Math.max(...lastQ),rg=(mx-mn)||1,best=lastQ.indexOf(mx);
+ qEl.innerHTML=["stay","up","down"].map((n,i)=>`<div class="qb${i===best?" best":""}"><div class="row"><span>${t(n)}</span><b>${lastQ[i].toFixed(3)}</b></div><div class="meter"><i style="width:${12+88*(lastQ[i]-mn)/rg}%"></i></div></div>`).join("");}
+addEventListener("langchange",()=>{status();fsLabel();});layout();
+fetch("model.json").then(r=>r.json()).then(m=>{P.setNet(m);return window.i18nReady;}).then(()=>{status();
+ A.init(ca,s=>{aleState=s==="loading"?"loading":s;status();}).catch(e=>{console.warn("ALE unavailable",e);aleState="error";}).finally(start);});
+</script>
+</body>
+</html>
