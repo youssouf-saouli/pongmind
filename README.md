@@ -19,38 +19,51 @@ A reinforcement-learning project by **Youssouf SAOULI**: a Deep Q-Network that l
 | Game | Original Atari 2600 ROM in the Arcade Learning Environment: `ALE/Pong-v5` in Python, ALE-WebAssembly in the browser | JavaScript recreation, first to 21 |
 | AI input | 4 stacked 84×84 grayscale frames (pixels) | 6 numbers: ball position/velocity, paddle positions |
 | Network | Nature CNN (3 conv + 512 dense), 6 joystick actions | MLP 6 → 128 → 128 → 3 |
-| Training | `train_atari.py`, 1M decisions | `train_custom.py`, 300k steps |
+| Training | `pongmind/train_atari.py`, then `pongmind/selfplay.py` | `training/backup-game/`, 300k steps |
 | In the page | `web/atari.js`, `web/atari/pong_dqn.onnx` | `web/pong.js`, `web/model.json` |
 
-**Two game modes on the page:** *You vs AI* (you control the left paddle) and *AI vs real Atari* (the AI against the original Atari CPU). Both run the **real Atari 2600 Pong** in your browser: the Arcade Learning Environment compiled to WebAssembly by the Farama Foundation (`@farama/ale-wasm`, GPL-2.0, which includes the ROM) is loaded from the public jsDelivr CDN, so this repository never hosts a ROM. ALE has no two-player API, so in *You vs AI* your paddle is written into the console RAM each frame; ball physics and collisions stay the original game's. The AI's CNN runs in the page with ONNX Runtime Web on the same preprocessed frames as in training. If the emulator cannot load, *You vs AI* falls back to a recreation in the same colours (`web/pong.js`) with its own small AI, and says so.
+**Two game modes on the page:** *You vs AI* (you control the left paddle) and *AI vs real Atari* (the AI against the original Atari CPU). Both run the **real Atari 2600 Pong** in your browser: the Arcade Learning Environment compiled to WebAssembly by the Farama Foundation (`@farama/ale-wasm`, GPL-2.0, which includes the ROM) is loaded from the public jsDelivr CDN, so this repository never hosts a ROM. ALE has no two-player API, so in *You vs AI* the page takes over the left paddle through the console memory: it switches off the cartridge's computer player and writes the position of the second controller. Ball physics, collisions and serves stay the original game's. The AI's CNN runs in the page with ONNX Runtime Web on the same preprocessed frames as in training. If the emulator cannot load, *You vs AI* falls back to a recreation in the same colours (`web/pong.js`) with its own small AI, and says so.
 
 ## Features
 - Watch the AI face the original Atari CPU, or play against it (keyboard or touch), with its live Q-values. EN/FR.
 - Real Atari training: Double DQN, 100k experience replay, target network, ε-greedy, DeepMind preprocessing (frame-skip 4 with max-pool, 30 random no-ops, reward clipping).
-- Also in the code: a league / hall-of-fame self-play setup (`train_selfplay.py`, `selfplay_env.py`).
+- Also in the code: a league / hall-of-fame self-play setup (`training/first-version/`).
 
 ## Quick start
-See [INSTALL.md](INSTALL.md). Browser demo: double-click `run.bat` (Windows) or run `./run.sh`, then open http://localhost:8000.
+Play on your computer: double-click `scripts/run.bat` (Windows) or run `scripts/run.sh` (macOS/Linux), then open http://localhost:8000. Training, exams and tests: see [docs/INSTALL.md](docs/INSTALL.md).
 
-Train on the real Atari Pong (Windows): `run.bat train` (macOS/Linux: `./run.sh train`). It installs `requirements-atari.txt`, trains 1M steps, then records `docs/pong_ale.mp4`. Other commands:
+## Project structure
 ```
-python evaluate.py                              # 30 seeded games -> docs/evaluation.json
-python -m pytest tests -q                       # automatic tests
-python train_atari.py --video docs/pong_ale.mp4 # record a full game
+web/        the website: page, emulator driver (atari.js), backup game (pong.js), trained network
+pongmind/   the Python code: network, duel environment, opponents, two training stages, exams
+models/     trained networks (PyTorch)
+tests/      automatic tests
+scripts/    launchers for Windows, macOS and Linux
+docs/       install guides, saved results, video, screenshots
+training/   training requirements, backup-game AI, and the first version of the project
+brand/      logo and colours
 ```
-Training time for 1M steps (Pong usually becomes positive around 0.5–1M steps): about 1 h with an NVIDIA GPU, roughly 3–5 h on a 4-core laptop CPU (measured ~65 steps/s on a 2-core CPU).
 
 ## Results
-![The trained AI (right, green) against the Atari CPU](docs/pong_ale.gif)
+![Stage 1: the AI (right, green) against the Atari CPU](docs/pong_ale.gif)
 
-**Real Atari Pong, after 1M decisions (about 3.5 h on a 4-core laptop CPU, no GPU):**
-- **30 wins out of 30** full games against the Atari CPU. The AI always reached 21; the CPU averaged 7.5 points. Closest game: 21–20. Every score is in [docs/evaluation.json](docs/evaluation.json); replay them with `python evaluate.py`.
-- Learning was slow: over the first 200,000 decisions it lost about 21–1 on average, without a single win. First win near 486,000 decisions, first positive 10-game average near 823,000.
-- Full recorded game: [docs/pong_ale.mp4](docs/pong_ale.mp4) (21–10).
+**Against the original Atari CPU:** **30 wins out of 30** seeded games, 21–4.4 on average, closest game 21–14. Settings: seeds 0 to 29, random starts, 1% random moves, no sticky actions. Every score is in [docs/evaluation.json](docs/evaluation.json); replay them with `python -m pongmind.evaluate`.
 
-Settings: seeds 0 to 29, no sticky actions, up to 30 random no-ops at the start, 1% random moves. The game is otherwise deterministic, so these scores describe this setting only: an earlier unseeded run included a 16–21 loss.
+**Against other ways of playing.** After stage 1 (1M decisions against the Atari CPU only), a human beat the AI 21–3. It had learned to read the CPU's paddle, which always follows the ball, and missed serves when the left player moved differently. Stage 2 trains it against human-like scripts and past versions of itself. After a short run (200,000 decisions, 38 minutes on 2 CPU cores), average points over 20 games per opponent, on seeds never used in training:
 
-Browser recreation AI vs its scripted CPU: wins 21–0 to 21–7 over 6 games (headless test).
+| Opponent on the left | Before (AI – opponent) | After | Points lost within 5 s of a serve |
+|---|---|---|---|
+| Atari CPU | 21.0 – 4.3 | **21.0 – 1.9** | 0.8 → **0.0** |
+| Tracker: returns with the middle | 0.0 – 21.0 | **0.0 – 19.9** | 20.2 → **5.5** |
+| Edge: steep shots | 0.1 – 21.0 | **9.4 – 18.4** | 19.8 → **3.9** |
+| Smash: away from the AI | 0.1 – 21.0 | **8.3 – 18.8** | 19.8 → **4.0** |
+| Kickoff: steep after the serve | 0.2 – 21.0 | **4.7 – 19.4** | 19.9 → **4.8** |
+| The AI before stage 2, mirrored | 16.0 – 6.2 | **21.0 – 0.8** | 6.0 → **0.7** |
+| Switch: **never seen in training** | 0.8 – 21.0 | **10.3 – 18.4** | 20.1 → **4.3** |
+
+It resists much better and stays unbeaten against the Atari CPU, but **it still loses to good human-like players**: a longer stage 2 is the next step. Long rallies are cut after 4000 decisions, so some games stop before 21. Details: [docs/exam.json](docs/exam.json).
+
+The video and the animation show the stage 1 model.
 
 ## Tech stack
 Python · PyTorch · Gymnasium · ale-py (Arcade Learning Environment) · NumPy · JavaScript · HTML5 Canvas · Web Audio

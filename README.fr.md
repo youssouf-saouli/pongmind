@@ -19,38 +19,51 @@ Projet d'apprentissage par renforcement de **Youssouf SAOULI** : un Deep Q-Netwo
 | Jeu | ROM originale Atari 2600 dans l'Arcade Learning Environment : `ALE/Pong-v5` en Python, ALE-WebAssembly dans le navigateur | Recréation JavaScript, en 21 points |
 | Entrée de l'IA | 4 images 84×84 en niveaux de gris (pixels) | 6 nombres : position/vitesse de la balle, positions des raquettes |
 | Réseau | CNN « Nature » (3 conv + 512 dense), 6 actions du joystick | MLP 6 → 128 → 128 → 3 |
-| Entraînement | `train_atari.py`, 1M de décisions | `train_custom.py`, 300k pas |
+| Entraînement | `pongmind/train_atari.py`, puis `pongmind/selfplay.py` | `training/backup-game/`, 300k pas |
 | Dans la page | `web/atari.js`, `web/atari/pong_dqn.onnx` | `web/pong.js`, `web/model.json` |
 
-**Deux modes de jeu sur la page :** *Vous vs IA* (vous contrôlez la raquette gauche) et *IA vs vrai Atari* (l'IA contre le CPU original de l'Atari). Les deux font tourner le **vrai Pong de l'Atari 2600** dans le navigateur : l'Arcade Learning Environment compilé en WebAssembly par la Farama Foundation (`@farama/ale-wasm`, GPL-2.0, ROM incluse) est chargé depuis le CDN public jsDelivr, ce dépôt n'héberge donc aucune ROM. ALE n'a pas d'API deux joueurs : dans *Vous vs IA*, votre raquette est écrite dans la RAM de la console à chaque image ; la physique de la balle et les collisions restent celles du jeu original. Le CNN de l'IA tourne dans la page avec ONNX Runtime Web, sur les mêmes images prétraitées qu'à l'entraînement. Si l'émulateur ne se charge pas, *Vous vs IA* bascule sur une recréation aux mêmes couleurs (`web/pong.js`) avec sa propre petite IA, et le signale.
+**Deux modes de jeu sur la page :** *Vous vs IA* (vous contrôlez la raquette gauche) et *IA vs vrai Atari* (l'IA contre le CPU original de l'Atari). Les deux font tourner le **vrai Pong de l'Atari 2600** dans le navigateur : l'Arcade Learning Environment compilé en WebAssembly par la Farama Foundation (`@farama/ale-wasm`, GPL-2.0, ROM incluse) est chargé depuis le CDN public jsDelivr, ce dépôt n'héberge donc aucune ROM. ALE n'a pas d'API deux joueurs : dans *Vous vs IA*, la page prend la main sur la raquette gauche par la mémoire de la console : elle éteint le joueur ordinateur de la cartouche et écrit la position de la deuxième manette. La physique, les collisions et les services restent ceux du jeu original. Le CNN de l'IA tourne dans la page avec ONNX Runtime Web, sur les mêmes images prétraitées qu'à l'entraînement. Si l'émulateur ne se charge pas, *Vous vs IA* bascule sur une recréation aux mêmes couleurs (`web/pong.js`) avec sa propre petite IA, et le signale.
 
 ## Fonctionnalités
 - Regarder l'IA affronter le CPU original de l'Atari, ou jouer contre elle (clavier ou tactile), avec ses Q-values en direct. EN/FR.
 - Entraînement sur le vrai Atari : Double DQN, replay buffer de 100k, réseau cible, ε-greedy, prétraitement DeepMind (saut de 4 images avec max-pool, 30 no-op aléatoires, rewards bornées).
-- Aussi dans le code : une ligue / hall of fame en self-play (`train_selfplay.py`, `selfplay_env.py`).
+- Aussi dans le code : une ligue / hall of fame en self-play (`training/first-version/`).
 
 ## Démarrage rapide
-Voir [INSTALL.fr.md](INSTALL.fr.md). Démo navigateur : double-cliquez sur `run.bat` (Windows) ou lancez `./run.sh`, puis ouvrez http://localhost:8000.
+Jouer sur votre ordinateur : double-cliquez sur `scripts/run.bat` (Windows) ou lancez `scripts/run.sh` (macOS/Linux), puis ouvrez http://localhost:8000. Entraînement, examens et tests : voir [docs/INSTALL.fr.md](docs/INSTALL.fr.md).
 
-Entraîner sur le vrai Pong Atari (Windows) : `run.bat train` (macOS/Linux : `./run.sh train`). Le script installe `requirements-atari.txt`, entraîne 1M de pas, puis enregistre `docs/pong_ale.mp4`. Autres commandes :
+## Structure du projet
 ```
-python evaluate.py                              # 30 parties à graine fixe -> docs/evaluation.json
-python -m pytest tests -q                       # tests automatiques
-python train_atari.py --video docs/pong_ale.mp4 # enregistrer une partie complète
+web/        le site : page, pilotage de l'émulateur (atari.js), jeu de secours (pong.js), réseau entraîné
+pongmind/   le code Python : réseau, environnement de duel, adversaires, deux étapes d'entraînement, examens
+models/     réseaux entraînés (PyTorch)
+tests/      tests automatiques
+scripts/    lanceurs pour Windows, macOS et Linux
+docs/       guides d'installation, résultats enregistrés, vidéo, captures
+training/   dépendances d'entraînement, IA du jeu de secours, première version du projet
+brand/      logo et couleurs
 ```
-Durée pour 1M de pas (Pong devient en général positif entre 0,5 et 1M de pas) : environ 1 h avec un GPU NVIDIA, environ 3–5 h sur le CPU 4 cœurs d'un portable (mesuré ~65 pas/s sur un CPU 2 cœurs).
 
 ## Résultats
-![L'IA entraînée (à droite, en vert) contre le CPU Atari](docs/pong_ale.gif)
+![Étape 1 : l'IA (à droite, en vert) contre le CPU Atari](docs/pong_ale.gif)
 
-**Vrai Pong Atari, après 1M de décisions (environ 3 h 30 sur le CPU 4 cœurs d'un portable, sans GPU) :**
-- **30 victoires sur 30** parties complètes contre le CPU Atari. L'IA atteint toujours 21 ; le CPU marque 7,5 points en moyenne. Partie la plus serrée : 21–20. Tous les scores sont dans [docs/evaluation.json](docs/evaluation.json) ; pour les rejouer : `python evaluate.py`.
-- L'apprentissage a été lent : sur les 200 000 premières décisions, elle perdait environ 21–1 en moyenne, sans une seule victoire. Première victoire vers 486 000 décisions, première moyenne positive sur 10 parties vers 823 000.
-- Partie complète enregistrée : [docs/pong_ale.mp4](docs/pong_ale.mp4) (21–10).
+**Contre le CPU original de l'Atari :** **30 victoires sur 30** parties à graine fixe, 21–4,4 en moyenne, partie la plus serrée 21–14. Réglages : graines 0 à 29, départs aléatoires, 1 % de coups au hasard, pas de « sticky actions ». Tous les scores sont dans [docs/evaluation.json](docs/evaluation.json) ; pour les rejouer : `python -m pongmind.evaluate`.
 
-Réglages : graines 0 à 29, pas de « sticky actions », jusqu'à 30 no-op aléatoires au départ, 1 % de coups au hasard. Le reste du jeu est déterministe : ces scores ne décrivent donc que ce cadre. Une évaluation précédente, sans graine fixe, comportait une défaite 16–21.
+**Contre d'autres façons de jouer.** Après l'étape 1 (1M de décisions contre le CPU Atari seulement), un humain a battu l'IA 21–3. Elle avait appris à lire la raquette du CPU, qui suit toujours la balle, et ratait les services quand le joueur de gauche bougeait autrement. L'étape 2 l'entraîne contre des scripts qui imitent des humains et contre ses anciennes versions. Après un entraînement court (200 000 décisions, 38 minutes sur 2 cœurs), points moyens sur 20 parties par adversaire, avec des graines jamais utilisées à l'entraînement :
 
-IA de la recréation contre son CPU scripté : victoires de 21–0 à 21–7 sur 6 parties (test automatique).
+| Adversaire à gauche | Avant (IA – adversaire) | Après | Points perdus moins de 5 s après un service |
+|---|---|---|---|
+| CPU Atari | 21,0 – 4,3 | **21,0 – 1,9** | 0,8 → **0,0** |
+| Tracker : renvoie avec le milieu | 0,0 – 21,0 | **0,0 – 19,9** | 20,2 → **5,5** |
+| Edge : frappes très inclinées | 0,1 – 21,0 | **9,4 – 18,4** | 19,8 → **3,9** |
+| Smash : loin de l'IA | 0,1 – 21,0 | **8,3 – 18,8** | 19,8 → **4,0** |
+| Kickoff : incliné après le service | 0,2 – 21,0 | **4,7 – 19,4** | 19,9 → **4,8** |
+| L'IA d'avant l'étape 2, en miroir | 16,0 – 6,2 | **21,0 – 0,8** | 6,0 → **0,7** |
+| Switch : **jamais vu à l'entraînement** | 0,8 – 21,0 | **10,3 – 18,4** | 20,1 → **4,3** |
+
+Elle résiste beaucoup mieux et reste invaincue contre le CPU Atari, mais **elle perd encore contre de bons joueurs de type humain** : une étape 2 plus longue est la suite prévue. Les échanges trop longs sont coupés après 4000 décisions, donc certaines parties s'arrêtent avant 21. Détails : [docs/exam.json](docs/exam.json).
+
+La vidéo et l'animation montrent le modèle de l'étape 1.
 
 ## Technologies
 Python · PyTorch · Gymnasium · ale-py (Arcade Learning Environment) · NumPy · JavaScript · HTML5 Canvas · Web Audio

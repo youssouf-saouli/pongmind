@@ -1,7 +1,7 @@
 """Small always-on-top window showing runs/status.json (running / paused because... / progress / ETA / safe to shut down)."""
 import json, os, subprocess, sys, time, tkinter as tk
 from tkinter import messagebox, ttk
-path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "status.json")
+path = sys.argv[1] if len(sys.argv) > 1 else os.path.join("runs", "status.json")
 root = tk.Tk(); root.title("PongMind training"); root.attributes("-topmost", True); root.geometry("400x215")
 lab = tk.Label(root, font=("Consolas", 11), justify="left", anchor="w"); lab.pack(fill="x", padx=10, pady=(10, 4))
 bar = ttk.Progressbar(root, length=350, maximum=100); bar.pack(padx=10)

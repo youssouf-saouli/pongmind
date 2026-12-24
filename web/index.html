@@ -143,11 +143,12 @@ function start(){A.ready&&A.stop();cancelAnimationFrame(raf);
  else if(engine==="rec"){P.reset();raf=requestAnimationFrame(tick);}
  document.body.classList.toggle("is-nogame",engine==="none");document.querySelector(".arena").classList.toggle("watching",mode!=="play");status();layout();}
 $("mPlay").onclick=()=>setMode("play");$("mAtari").onclick=()=>setMode("atari");$("restart").onclick=()=>{pageView=false;start();};
-addEventListener("keydown",e=>{const k=e.key.toLowerCase();keys[k]=1;if(["arrowup","arrowdown"].includes(k)&&mode==="play")e.preventDefault();});
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();keys[k]=1;if(["arrowup","arrowdown","w","s","z"].includes(k))touchY=null;if(["arrowup","arrowdown"].includes(k)&&mode==="play")e.preventDefault();});
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=0);
-cv.addEventListener("pointermove",e=>{if(!playing()&&(e.buttons||e.pointerType==="touch")){const r=cv.getBoundingClientRect();touchY=(e.clientY-r.top)*P.H/r.height;}});
-for(const ev of ["pointerup","pointercancel"]){cv.addEventListener(ev,()=>touchY=null);ca.addEventListener(ev,()=>A.setPointer(null));}
-ca.addEventListener("pointermove",e=>{if(!playing()&&mode==="play"&&(e.buttons||e.pointerType==="touch")){const r=ca.getBoundingClientRect();A.setPointer((e.clientY-r.top)*210/r.height);}});
+cv.addEventListener("pointermove",e=>{if(!playing()){const r=cv.getBoundingClientRect();touchY=(e.clientY-r.top)*P.H/r.height;}});
+// the mouse steers just by moving over the game; a finger steers while it touches
+for(const ev of ["pointerup","pointercancel","pointerleave"]){const off=e=>ev!=="pointerup"||e.pointerType!=="mouse";cv.addEventListener(ev,e=>{if(off(e))touchY=null;});ca.addEventListener(ev,e=>{if(off(e))A.setPointer(null);});}
+ca.addEventListener("pointermove",e=>{if(!playing()&&mode==="play"){const r=ca.getBoundingClientRect();A.setPointer((e.clientY-r.top)*210/r.height);}});
 // Phones. Portrait: the game is paused behind a "turn your phone" prompt. Landscape: full-height play mode.
 // Tablets and laptops never match these two queries.
 const mqP=matchMedia("(pointer:coarse) and (orientation:portrait) and (max-width:600px)"),mqL=matchMedia("(pointer:coarse) and (orientation:landscape) and (max-height:500px)");

@@ -1,6 +1,6 @@
-# Real Atari Pong (train_atari.py, train.py, play.py)
+# Everything needed to train, examine and test the AI (the website itself needs nothing)
 # ale-py >= 0.9 bundles the Atari ROMs (no separate AutoROM download); they stay inside the Python package, never on the website
--r requirements.txt
+-r ../requirements.txt
 gymnasium[atari]>=1.0.0
 ale-py>=0.9.0
 opencv-python>=4.8.0

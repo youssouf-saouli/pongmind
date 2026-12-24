@@ -1,6 +1,6 @@
 {
- "model": "web/atari/pong_dqn.onnx",
- "model_sha256": "df2624330e7e82d7371211951c457a15cf995b166a32439b28c9ba2a435ee72c",
+ "model": "web/atari/pong_selfplay.onnx",
+ "model_sha256": "2f614fdb3e7bb20ac16fd4f53cf214a0e94cd219b787b083088dea15cd42fe7f",
  "opponent": "original Atari 2600 CPU player",
  "settings": {
   "env": "ALE/Pong-v5",
@@ -22,220 +22,220 @@
   "losses": 0,
   "unfinished": 0,
   "mean_ai_points": 21,
-  "mean_cpu_points": 7.5,
-  "mean_difference": 13.5,
-  "worst_difference": 1,
+  "mean_cpu_points": 4.4,
+  "mean_difference": 16.6,
+  "worst_difference": 7,
   "best_difference": 21
  },
  "games": [
   {
    "seed": 0,
    "ai": 21,
-   "cpu": 9,
-   "decisions": 3051,
+   "cpu": 3,
+   "decisions": 2242,
    "finished": true
   },
   {
    "seed": 1,
    "ai": 21,
-   "cpu": 6,
-   "decisions": 3225,
+   "cpu": 4,
+   "decisions": 2616,
    "finished": true
   },
   {
    "seed": 2,
    "ai": 21,
-   "cpu": 0,
-   "decisions": 1589,
+   "cpu": 8,
+   "decisions": 2768,
    "finished": true
   },
   {
    "seed": 3,
    "ai": 21,
-   "cpu": 9,
-   "decisions": 3755,
+   "cpu": 7,
+   "decisions": 3100,
    "finished": true
   },
   {
    "seed": 4,
    "ai": 21,
-   "cpu": 7,
-   "decisions": 3590,
+   "cpu": 4,
+   "decisions": 2557,
    "finished": true
   },
   {
    "seed": 5,
    "ai": 21,
-   "cpu": 18,
-   "decisions": 4219,
+   "cpu": 5,
+   "decisions": 2028,
    "finished": true
   },
   {
    "seed": 6,
    "ai": 21,
-   "cpu": 3,
-   "decisions": 2264,
+   "cpu": 7,
+   "decisions": 3501,
    "finished": true
   },
   {
    "seed": 7,
    "ai": 21,
-   "cpu": 4,
-   "decisions": 3011,
+   "cpu": 1,
+   "decisions": 2004,
    "finished": true
   },
   {
    "seed": 8,
    "ai": 21,
-   "cpu": 6,
-   "decisions": 2864,
+   "cpu": 11,
+   "decisions": 4236,
    "finished": true
   },
   {
    "seed": 9,
    "ai": 21,
-   "cpu": 12,
-   "decisions": 4164,
+   "cpu": 0,
+   "decisions": 1588,
    "finished": true
   },
   {
    "seed": 10,
    "ai": 21,
-   "cpu": 10,
-   "decisions": 3540,
+   "cpu": 7,
+   "decisions": 3963,
    "finished": true
   },
   {
    "seed": 11,
    "ai": 21,
    "cpu": 0,
-   "decisions": 1591,
+   "decisions": 1607,
    "finished": true
   },
   {
    "seed": 12,
    "ai": 21,
-   "cpu": 12,
-   "decisions": 3700,
+   "cpu": 9,
+   "decisions": 3074,
    "finished": true
   },
   {
    "seed": 13,
    "ai": 21,
-   "cpu": 6,
-   "decisions": 2260,
+   "cpu": 3,
+   "decisions": 2527,
    "finished": true
   },
   {
    "seed": 14,
    "ai": 21,
-   "cpu": 4,
-   "decisions": 3214,
+   "cpu": 0,
+   "decisions": 1988,
    "finished": true
   },
   {
    "seed": 15,
    "ai": 21,
-   "cpu": 9,
-   "decisions": 3454,
+   "cpu": 13,
+   "decisions": 5138,
    "finished": true
   },
   {
    "seed": 16,
    "ai": 21,
-   "cpu": 12,
-   "decisions": 4657,
+   "cpu": 4,
+   "decisions": 2581,
    "finished": true
   },
   {
    "seed": 17,
    "ai": 21,
-   "cpu": 20,
-   "decisions": 5184,
+   "cpu": 4,
+   "decisions": 2578,
    "finished": true
   },
   {
    "seed": 18,
    "ai": 21,
-   "cpu": 3,
-   "decisions": 2095,
+   "cpu": 14,
+   "decisions": 4913,
    "finished": true
   },
   {
    "seed": 19,
    "ai": 21,
-   "cpu": 1,
-   "decisions": 2033,
+   "cpu": 2,
+   "decisions": 2297,
    "finished": true
   },
   {
    "seed": 20,
    "ai": 21,
-   "cpu": 4,
-   "decisions": 2527,
+   "cpu": 8,
+   "decisions": 3064,
    "finished": true
   },
   {
    "seed": 21,
    "ai": 21,
-   "cpu": 4,
-   "decisions": 2626,
+   "cpu": 1,
+   "decisions": 2145,
    "finished": true
   },
   {
    "seed": 22,
    "ai": 21,
-   "cpu": 6,
-   "decisions": 2712,
+   "cpu": 9,
+   "decisions": 4248,
    "finished": true
   },
   {
    "seed": 23,
    "ai": 21,
-   "cpu": 8,
-   "decisions": 3835,
+   "cpu": 0,
+   "decisions": 1991,
    "finished": true
   },
   {
    "seed": 24,
    "ai": 21,
-   "cpu": 9,
-   "decisions": 2947,
+   "cpu": 1,
+   "decisions": 2207,
    "finished": true
   },
   {
    "seed": 25,
    "ai": 21,
-   "cpu": 3,
-   "decisions": 2376,
+   "cpu": 5,
+   "decisions": 2892,
    "finished": true
   },
   {
    "seed": 26,
    "ai": 21,
-   "cpu": 11,
-   "decisions": 3984,
+   "cpu": 0,
+   "decisions": 1991,
    "finished": true
   },
   {
    "seed": 27,
    "ai": 21,
-   "cpu": 13,
-   "decisions": 3444,
+   "cpu": 0,
+   "decisions": 1993,
    "finished": true
   },
   {
    "seed": 28,
    "ai": 21,
-   "cpu": 4,
-   "decisions": 2876,
+   "cpu": 2,
+   "decisions": 2406,
    "finished": true
   },
   {
    "seed": 29,
    "ai": 21,
-   "cpu": 12,
-   "decisions": 4112,
+   "cpu": 0,
+   "decisions": 1994,
    "finished": true
   }
  ]

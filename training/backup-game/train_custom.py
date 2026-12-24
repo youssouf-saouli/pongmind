@@ -2,7 +2,7 @@
 Train a small DQN on the custom (ROM-free) Pong environment, then export it
 for the browser demo.
 
-    python train_custom.py --steps 300000
+    python training/backup-game/train_custom.py --steps 300000      (from the project folder)
     -> models/pong_mlp.pth  and  web/model.json
 """
 import argparse, json, os, random, collections

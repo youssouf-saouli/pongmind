@@ -1,20 +1,20 @@
 """
-Train a DQN on the REAL Atari 2600 Pong (Gymnasium + ale-py, "ALE/Pong-v5" core).
+Stage 1: train a DQN on the REAL Atari 2600 Pong, against the console's own player (Gymnasium + ale-py, "ALE/Pong-v5" core).
 Same approach as the original project: Nature CNN on 4 stacked 84x84 grayscale frames,
 standard DeepMind preprocessing (frame-skip 4, max-pool, noop reset, terminal on life loss off).
 Training is resumable (models/pong_atari_ckpt.pth), pauses while the PC is busy (night_guard.py),
 and reports progress + "safe to shut down" in runs/STATUS.txt (status_window.py shows it live).
 Usage:
-    python train_atari.py --full --steps 1000000      # train, then eval + video + ONNX export
-    python train_atari.py --steps 1000000            # train (saves models/pong_atari_dqn.pth)
-    python train_atari.py --eval --episodes 3        # evaluate saved weights
-    python train_atari.py --video docs/pong_ale.mp4  # record one game of the agent
+    python -m pongmind.train_atari --full --steps 1000000      # train, then eval + video
+    python -m pongmind.train_atari --steps 1000000            # train (saves models/pong_atari_dqn.pth)
+    python -m pongmind.train_atari --eval --episodes 3        # evaluate saved weights
+    python -m pongmind.train_atari --video docs/pong_ale.mp4  # record one game of the agent
 """
 import argparse, os, sys, time, random, json
 import numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 import gymnasium as gym, ale_py
 from gymnasium.wrappers import AtariPreprocessing, FrameStackObservation
-from dqn_network import DQN
+from .network import DQN
 
 gym.register_envs(ale_py)
 MODEL = "models/pong_atari_dqn.pth"
@@ -72,12 +72,12 @@ def train(steps, out, buffer_size=100_000, guard=None):
         print(f"resuming from step {t0} (replay memory refills for 10k steps)", flush=True)
     tq.load_state_dict(q.state_dict())
     if guard is None:
-        from night_guard import NightGuard
+        from .night_guard import NightGuard
         guard = NightGuard("PongMind Atari DQN", steps)
     buf = Buffer(buffer_size); warm = t0 + 10_000
     def save_ckpt(t):
         torch.save({"q": q.state_dict(), "opt": opt.state_dict(), "step": t, "rewards": rewards, "best": best}, CKPT + ".tmp")
-        from night_guard import safe_replace
+        from .night_guard import safe_replace
         if not safe_replace(CKPT + ".tmp", CKPT): return    # keep the previous save, retry next time
         guard.checkpointed(t)
     s, _ = env.reset(); s = np.asarray(s); first, ep_r = True, 0.0
@@ -119,8 +119,6 @@ def export_onnx(model_path, onnx_path):
         def forward(s, x): return s.m(x / 255.0)
     torch.onnx.export(F01(q), torch.zeros(1, 4, 84, 84), onnx_path, input_names=["frames"], output_names=["q"],
                       opset_version=17, dynamo=False)
-    with open(os.path.join(os.path.dirname(onnx_path), "model.json"), "w") as f:  # the page reads this to switch to the Atari AI
-        f.write('{ "file": "%s" }\n' % os.path.basename(onnx_path))
     print("exported", onnx_path)
 
 def load(path):
@@ -143,7 +141,7 @@ if __name__ == "__main__":
     p.add_argument("--steps", type=int, default=1_000_000); p.add_argument("--model", default=MODEL)
     p.add_argument("--eval", action="store_true"); p.add_argument("--episodes", type=int, default=3)
     p.add_argument("--video"); p.add_argument("--export"); p.add_argument("--buffer", type=int, default=100_000)
-    p.add_argument("--full", action="store_true", help="train, then eval + video + ONNX export"); a = p.parse_args()
+    p.add_argument("--full", action="store_true", help="train, then eval + video"); a = p.parse_args()
     os.makedirs("models", exist_ok=True)
     if a.export:
         export_onnx(a.model, a.export)
@@ -154,9 +152,8 @@ if __name__ == "__main__":
         import imageio
         venv = make_env(render_mode="rgb_array"); fr = []; tot, me, cpu = play(q, venv, frames=fr)
         os.makedirs("docs", exist_ok=True); imageio.mimsave("docs/pong_ale.mp4", fr, fps=15, macro_block_size=1)
-        export_onnx(a.model, "web/atari/pong_dqn.onnx")
         with open("runs/result.json", "w") as f: json.dump({"eval": [list(map(int, x)) for x in scores], "video_game": [int(me), int(cpu)]}, f)
-        g.finish(f"Done! Eval vs Atari CPU: {scores}. Video + ONNX saved.")
+        g.finish(f"Done! Eval vs Atari CPU: {scores}. Video saved. Next: selfplay, then publish.")
     elif a.video:
         import imageio
         env = make_env(render_mode="rgb_array"); fr = []

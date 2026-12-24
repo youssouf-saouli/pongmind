@@ -4,9 +4,13 @@ venv/
 .venv/
 .env
 league/
+runs/
+.pytest_cache/
+.DS_Store
 models/*.pth
 !models/pong_mlp.pth
 !models/pong_atari_dqn.pth
+!models/pong_selfplay.pth
 
 # private notes
 /LEARNING.md

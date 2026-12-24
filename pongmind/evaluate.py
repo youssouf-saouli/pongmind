@@ -1,9 +1,9 @@
 """
-Reproducible evaluation: the model shipped with the website (web/atari/pong_dqn.onnx)
+Reproducible evaluation: the model shipped with the website (named in web/atari/model.json)
 plays full games against the original Atari CPU, and every score is saved.
 
-    python evaluate.py                 # 30 games, seeds 0 to 29 -> docs/evaluation.json
-    python evaluate.py --games 5 --out /tmp/try.json
+    python -m pongmind.evaluate                 # 30 games, seeds 0 to 29 -> docs/evaluation.json
+    python -m pongmind.evaluate --games 5 --out /tmp/try.json
 
 Settings: ALE/Pong-v5, deterministic (no sticky actions), one decision every 4 frames,
 0 to 30 random no-op frames at the start, 1% random actions. Game i uses seed i for both
@@ -12,9 +12,10 @@ the environment and the random actions, so the same versions give the same score
 import argparse, hashlib, json, os, random, statistics
 import numpy as np, onnxruntime as ort
 import ale_py, gymnasium
-from train_atari import make_env
+from .train_atari import make_env
 
-MODEL, OUT, EPS = "web/atari/pong_dqn.onnx", "docs/evaluation.json", 0.01
+MODEL = "web/atari/" + json.load(open("web/atari/model.json"))["file"]
+OUT, EPS = "docs/evaluation.json", 0.01
 
 
 def load_policy(path=MODEL):

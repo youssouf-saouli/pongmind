@@ -1,11 +1,11 @@
-"""Run from the project folder:  python -m pytest tests -q   (needs requirements-atari.txt)"""
+"""Run from the project folder:  python -m pytest tests -q   (needs training/requirements-training.txt)"""
 import hashlib, json, os, shutil, subprocess, sys
 import numpy as np, pytest, torch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT); os.chdir(ROOT)
-import evaluate
-from train_atari import MODEL as PTH, load, make_env
+from pongmind import duel, evaluate, exam, players, shipped
+from pongmind.train_atari import load, make_env
 
 ONNX = evaluate.MODEL
 
@@ -39,7 +39,7 @@ def test_model_gives_valid_and_varied_actions(frames):
 def test_onnx_equals_pytorch_on_real_frames(frames):
     import onnxruntime as ort
     net = ort.InferenceSession(ONNX, providers=["CPUExecutionProvider"])
-    with torch.no_grad(): expected = load(PTH)(torch.from_numpy(frames)).numpy()   # uint8 frames
+    with torch.no_grad(): expected = load(shipped())(torch.from_numpy(frames)).numpy()   # uint8 frames
     got = np.concatenate([net.run(None, {"frames": f[None].astype(np.float32)})[0] for f in frames])
     np.testing.assert_allclose(got, expected, atol=1e-4)
     assert (got.argmax(1) == expected.argmax(1)).all()
@@ -64,6 +64,45 @@ const end=[g.os,g.as];P.step(0,0);out.end=end;out.after=[g.os,g.as];console.log(
     assert max(out["end"]) == 21 and out["after"] == out["end"]
 
 
+def test_left_paddle_driver_does_not_change_the_game():
+    """Copy the Atari CPU's own moves through our left-paddle driver: every frame must stay identical."""
+    a, b = duel.make_ale(3), duel.make_ale(3)
+    for t in range(6000):
+        act = [0, 3, 4, 3, 0, 4][(t // 11) % 6]; ram = b.getRAM(); ra = a.act(act)
+        if ram[duel.SERVE] != 1:
+            y = int(a.getRAM()[50])
+            b.setRAM(duel.LEFT_Y, y); b.setRAM(duel.LEFT_POT, y); b.setRAM(duel.FLAGS, int(ram[duel.FLAGS]) & ~16)
+        assert b.act(act) == ra and (a.getScreenRGB() == b.getScreenRGB()).all(), t
+        if a.game_over(): a.reset_game(); b.reset_game()
+
+
+def test_left_paddle_goes_exactly_where_it_is_told():
+    class Hold:
+        def reset(self, rng): self.n = 0
+        def move(self, pad, ram): self.n += 1; pad.follow(100 if (self.n // 80) % 2 else 160)
+    m = duel.Match(4, Hold())
+    for _ in range(600):
+        before = m.ale.getRAM()[duel.SERVE]
+        m.step(0); col = m.ale.getScreenGrayscale().reshape(210, 160)[34:194, 17]
+        if 1 <= before <= 4: continue                    # a serve was launched during this decision: the game recentres the paddle
+        assert np.flatnonzero(col == duel.LEFT_GREY)[0] == m.pad.y - 49
+
+
+def test_mirrored_view_twice_is_the_original():
+    m = duel.Match(5, players.Scripted("tracker"))
+    for _ in range(80): m.step(3)
+    s = m.ale.getScreenGrayscale().reshape(210, 160)
+    assert not (duel.mirror(s) == s).all() and (duel.mirror(duel.mirror(s)) == s).all()
+
+
+def test_site_and_training_drive_the_left_paddle_the_same_way():
+    js = open("web/atari.js").read()
+    for name, value in (("SERVE", duel.SERVE), ("FLAGS", duel.FLAGS), ("LEFT_Y", duel.LEFT_Y), ("LEFT_POT", duel.LEFT_POT),
+                        ("Y_MIN", duel.Y_MIN), ("Y_MAX", duel.Y_MAX), ("SPEED", duel.SPEED)):
+        assert f"{name} = {value}" in js, name
+    assert "const ACTIONS = " + str(list(duel.ACTIONS)) in js
+
+
 def test_published_results_match_the_saved_games():
     r = json.load(open("docs/evaluation.json")); s = r["summary"]
     assert s == evaluate.summary(r["games"])
@@ -72,3 +111,11 @@ def test_published_results_match_the_saved_games():
              "web/i18n/en.json": "{wins} of {games}", "web/i18n/fr.json": "{wins} parties sur {games}"}
     for path, phrase in texts.items():
         assert phrase.format(**s) in open(path, encoding="utf-8").read(), path
+
+
+def test_published_exam_matches_its_games_and_the_rule():
+    r = json.load(open("docs/exam.json")); k = r["games"]
+    for v in ("before", "after"): assert r["summary"][v] == json.loads(json.dumps(exam.summary(k[v])))
+    b, a = r["summary"]["before"], r["summary"]["after"]
+    assert a["atari"]["difference"] >= b["atari"]["difference"] - 1
+    assert sum(a[x]["difference"] for x in a) > sum(b[x]["difference"] for x in b)
