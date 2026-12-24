@@ -6,7 +6,7 @@
 
 ![PongMind — Capture d'écran](docs/screenshots/desktop-fr.png)
 
-**Démo en ligne : https://yous-ai.github.io/pongmind/** – regardez l'IA ou jouez contre elle, rien à installer.
+**Démo en ligne : https://youssouf-saouli.github.io/pongmind/** – regardez l'IA ou jouez contre elle, rien à installer.
 
 Projet d'apprentissage par renforcement de **Youssouf SAOULI** : un Deep Q-Network qui apprend Pong à partir des pixels du **vrai jeu Atari 2600** et bat l'adversaire original de l'Atari. Vous pouvez l'affronter dans votre navigateur.
 
@@ -69,7 +69,7 @@ La vidéo et l'animation montrent le modèle de l'étape 1.
 Python · PyTorch · Gymnasium · ale-py (Arcade Learning Environment) · NumPy · JavaScript · HTML5 Canvas · Web Audio
 
 ## Auteur
-Youssouf SAOULI – [GitHub](https://github.com/yous-ai)
+Youssouf SAOULI – [GitHub](https://github.com/youssouf-saouli)
 
 ## Licence
 Le jeu tourne sur l'Arcade Learning Environment (Farama Foundation). Pong © Atari. Projet de fan, non affilié à Atari ni approuvé par Atari.

@@ -6,7 +6,7 @@
 
 ![PongMind — Screenshot](docs/screenshots/desktop-en.png)
 
-**Live demo: https://yous-ai.github.io/pongmind/** – watch the AI or play against it, nothing to install.
+**Live demo: https://youssouf-saouli.github.io/pongmind/** – watch the AI or play against it, nothing to install.
 
 A reinforcement-learning project by **Youssouf SAOULI**: a Deep Q-Network that learns Pong from raw pixels of the **real Atari 2600 game** and beats the original Atari opponent. You can play against it in your browser.
 
@@ -72,7 +72,7 @@ Python · PyTorch · Gymnasium · ale-py (Arcade Learning Environment) · NumPy 
 reinforcement learning, deep Q-learning, DQN, Double DQN, Atari Pong, Arcade Learning Environment, Gymnasium, PyTorch, game AI, machine learning portfolio
 
 ## Author
-Youssouf SAOULI – [GitHub](https://github.com/yous-ai)
+Youssouf SAOULI – [GitHub](https://github.com/youssouf-saouli)
 
 ## License
 Game runs on the Arcade Learning Environment (Farama Foundation). Pong © Atari. Fan project, not affiliated with or endorsed by Atari.
