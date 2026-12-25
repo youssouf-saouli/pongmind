@@ -27,7 +27,7 @@ The first four values are sampled from the frames of the emulated game (ALE).
 |---|---|---|
 | --field | `#904811` | playfield, hero and card bands, logo tile |
 | --left | `#D5824A` | left paddle: the player, "You vs AI" |
-| --right | `#5CBA5C` | right paddle: the AI, "AI vs real Atari", best Q-value |
+| --right | `#5CBA5C` | right paddle: the AI, "Real Atari vs AI", best Q-value |
 | --ink | `#ECECEC` | walls, ball, titles, text |
 | --bg | `#2B1303` | page behind the court, card panels |
 | --surf | `#42200A` | side panel, captions |

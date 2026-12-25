@@ -22,7 +22,7 @@ Projet d'apprentissage par renforcement de **Youssouf SAOULI** : un Deep Q-Netwo
 | Entraînement | `pongmind/train_atari.py`, puis `pongmind/selfplay.py` | `training/backup-game/`, 300k pas |
 | Dans la page | `web/atari.js`, `web/atari/pong_dqn.onnx` | `web/pong.js`, `web/model.json` |
 
-**Deux modes de jeu sur la page :** *Vous vs IA* (vous contrôlez la raquette gauche) et *IA vs vrai Atari* (l'IA contre le CPU original de l'Atari). Les deux font tourner le **vrai Pong de l'Atari 2600** dans le navigateur : l'Arcade Learning Environment compilé en WebAssembly par la Farama Foundation (`@farama/ale-wasm`, GPL-2.0, ROM incluse) est chargé depuis le CDN public jsDelivr, ce dépôt n'héberge donc aucune ROM. ALE n'a pas d'API deux joueurs : dans *Vous vs IA*, la page prend la main sur la raquette gauche par la mémoire de la console : elle éteint le joueur ordinateur de la cartouche et écrit la position de la deuxième manette. La physique, les collisions et les services restent ceux du jeu original. Le CNN de l'IA tourne dans la page avec ONNX Runtime Web, sur les mêmes images prétraitées qu'à l'entraînement. Si l'émulateur ne se charge pas, *Vous vs IA* bascule sur une recréation aux mêmes couleurs (`web/pong.js`) avec sa propre petite IA, et le signale.
+**Deux modes de jeu sur la page :** *Vous vs IA* (vous contrôlez la raquette gauche) et *Vrai Atari vs IA* (le CPU original de l'Atari, à gauche, contre l'IA, à droite). Les deux font tourner le **vrai Pong de l'Atari 2600** dans le navigateur : l'Arcade Learning Environment compilé en WebAssembly par la Farama Foundation (`@farama/ale-wasm`, GPL-2.0, ROM incluse) est chargé depuis le CDN public jsDelivr, ce dépôt n'héberge donc aucune ROM. ALE n'a pas d'API deux joueurs : dans *Vous vs IA*, la page prend la main sur la raquette gauche par la mémoire de la console : elle éteint le joueur ordinateur de la cartouche et écrit la position de la deuxième manette. La physique, les collisions et les services restent ceux du jeu original. Le CNN de l'IA tourne dans la page avec ONNX Runtime Web, sur les mêmes images prétraitées qu'à l'entraînement. Si l'émulateur ne se charge pas, *Vous vs IA* bascule sur une recréation aux mêmes couleurs (`web/pong.js`) avec sa propre petite IA, et le signale.
 
 ## Fonctionnalités
 - Regarder l'IA affronter le CPU original de l'Atari, ou jouer contre elle (clavier ou tactile), avec ses Q-values en direct. EN/FR.
@@ -47,21 +47,24 @@ brand/      logo et couleurs
 ## Résultats
 ![Étape 1 : l'IA (à droite, en vert) contre le CPU Atari](docs/pong_ale.gif)
 
-**Contre le CPU original de l'Atari :** **30 victoires sur 30** parties à graine fixe, 21–4,4 en moyenne, partie la plus serrée 21–14. Réglages : graines 0 à 29, départs aléatoires, 1 % de coups au hasard, pas de « sticky actions ». Tous les scores sont dans [docs/evaluation.json](docs/evaluation.json) ; pour les rejouer : `python -m pongmind.evaluate`.
+**Contre le CPU original de l'Atari :** **30 victoires sur 30** parties à graine fixe, 21–0,8 en moyenne, partie la plus serrée 21–4. Réglages : graines 0 à 29, départs aléatoires, 1 % de coups au hasard, pas de « sticky actions ». Tous les scores sont dans [docs/evaluation.json](docs/evaluation.json) ; pour les rejouer : `python -m pongmind.evaluate`.
 
-**Contre d'autres façons de jouer.** Après l'étape 1 (1M de décisions contre le CPU Atari seulement), un humain a battu l'IA 21–3. Elle avait appris à lire la raquette du CPU, qui suit toujours la balle, et ratait les services quand le joueur de gauche bougeait autrement. L'étape 2 l'entraîne contre des scripts qui imitent des humains et contre ses anciennes versions. Après un entraînement court (200 000 décisions, 38 minutes sur 2 cœurs), points moyens sur 20 parties par adversaire, avec des graines jamais utilisées à l'entraînement :
+**Contre d'autres façons de jouer.** Après l'étape 1 (1M de décisions contre le CPU Atari seulement), un humain a battu l'IA 21–3. Elle avait appris à lire la raquette du CPU, qui suit toujours la balle, et ratait les services quand le joueur de gauche bougeait autrement. L'étape 2 l'entraîne contre des scripts qui imitent des humains et contre ses anciennes versions. Après plusieurs entraînements longs sur un Mac mini, points moyens sur 20 parties par adversaire, avec des graines jamais utilisées à l'entraînement :
 
-| Adversaire à gauche | Avant (IA – adversaire) | Après | Points perdus moins de 5 s après un service |
+| Adversaire à gauche | Après l'étape 1 (IA – adversaire) | Maintenant | Parties gagnées ou en tête, sur 20 |
 |---|---|---|---|
-| CPU Atari | 21,0 – 4,3 | **21,0 – 1,9** | 0,8 → **0,0** |
-| Tracker : renvoie avec le milieu | 0,0 – 21,0 | **0,0 – 19,9** | 20,2 → **5,5** |
-| Edge : frappes très inclinées | 0,1 – 21,0 | **9,4 – 18,4** | 19,8 → **3,9** |
-| Smash : loin de l'IA | 0,1 – 21,0 | **8,3 – 18,8** | 19,8 → **4,0** |
-| Kickoff : incliné après le service | 0,2 – 21,0 | **4,7 – 19,4** | 19,9 → **4,8** |
-| L'IA d'avant l'étape 2, en miroir | 16,0 – 6,2 | **21,0 – 0,8** | 6,0 → **0,7** |
-| Switch : **jamais vu à l'entraînement** | 0,8 – 21,0 | **10,3 – 18,4** | 20,1 → **4,3** |
+| CPU Atari | 21,0 – 4,3 | **21,0 – 0,0** | 20 |
+| Edge : frappes très inclinées | 0,1 – 21,0 | **9,7 – 3,2** | 19 |
+| Smash : loin de l'IA | 0,1 – 21,0 | **8,4 – 3,5** | 18 |
+| Switch : **jamais vu à l'entraînement** | 0,8 – 21,0 | **10,6 – 3,2** | 19 |
+| Kickoff avec erreurs humaines : incliné après le service | – | **4,2 – 3,2** | 10 |
+| Tracker avec erreurs humaines : renvoie avec le milieu | – | **3,1 – 2,8** | 9 |
+| Kickoff, presque parfait | 0,2 – 21,0 | **0,7 – 2,0** | 1 |
+| Tracker, presque parfait | 0,0 – 21,0 | **0,0 – 0,8** | 0 |
 
-Elle résiste beaucoup mieux et reste invaincue contre le CPU Atari, mais **elle perd encore contre de bons joueurs de type humain** : une étape 2 plus longue est la suite prévue. Les échanges trop longs sont coupés après 4000 décisions, donc certaines parties s'arrêtent avant 21. Détails : [docs/exam.json](docs/exam.json).
+Contre les scripts, les échanges sont longs : chaque partie est arrêtée après 4000 décisions (environ 4 min 30) avant 21 points, donc « en tête » compte comme gagné. **Elle défend bien mais attaque peu**, et ne bat pas un adversaire presque parfait. Contre l'auteur, elle a remplacé une version plus agressive qui ratait des balles faciles. Détails : [docs/exam.json](docs/exam.json), et le premier entraînement court dans [docs/exam-short-run.json](docs/exam-short-run.json).
+
+Les derniers entraînements ajoutaient des adversaires qui font des erreurs humaines et un petit bonus pour les frappes inclinées ; le code du dépôt est celui de la version précédente.
 
 La vidéo et l'animation montrent le modèle de l'étape 1.
 
