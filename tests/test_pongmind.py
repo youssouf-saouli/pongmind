@@ -119,3 +119,19 @@ def test_published_exam_matches_its_games_and_the_rule():
     b, a = r["summary"]["before"], r["summary"]["after"]
     assert a["atari"]["difference"] >= b["atari"]["difference"] - 1
     assert sum(a[x]["difference"] for x in a) > sum(b[x]["difference"] for x in b)
+
+
+def test_human_versions_miss_more_and_the_perfect_ones_did_not_change():
+    a, b = exam.make_left("tracker"), exam.make_left("tracker-h")
+    for p in (a, b): p.reset(np.random.default_rng(0))
+    assert a.wobble == 0 and b.wobble == exam.WOBBLE and b.style == "tracker"
+
+
+def test_each_shot_of_the_ai_is_measured_once():
+    q = load(shipped()); m = duel.Match(7, players.Scripted("tracker", wobble=(0, 0))); shots, returns, last, way = 0, 0, None, 0
+    for _ in range(900):
+        with torch.no_grad(): m.step(int(q(torch.from_numpy(m.stack[None])).argmax()))
+        x = int(m.ale.getRAM()[duel.BALL_X]); shots += m.shot is not None
+        if last is not None and x != last: new = 1 if x > last else -1; returns += way == 1 and new == -1 and last > 100; way = new
+        last = x
+    assert shots > 5 and abs(shots - returns) <= 2

@@ -64,7 +64,7 @@ brand/      logo et couleurs
 
 Contre les scripts, les échanges sont longs : chaque partie est arrêtée après 4000 décisions (environ 4 min 30) avant 21 points, donc « en tête » compte comme gagné. **Elle défend bien mais attaque peu**, et ne bat pas un adversaire presque parfait. Contre l'auteur, elle a remplacé une version plus agressive qui ratait des balles faciles. Détails : [docs/exam.json](docs/exam.json), et le premier entraînement court dans [docs/exam-short-run.json](docs/exam-short-run.json).
 
-Les derniers entraînements ajoutaient des adversaires qui font des erreurs humaines et un petit bonus pour les frappes inclinées ; le code du dépôt est celui de la version précédente.
+Les derniers entraînements ajoutaient des adversaires qui font des erreurs humaines et un petit bonus pour les frappes inclinées.
 
 La vidéo et l'animation montrent le modèle de l'étape 1.
 

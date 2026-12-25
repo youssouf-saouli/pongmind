@@ -64,7 +64,7 @@ brand/      logo and colours
 
 Rallies against the scripts are long: every game is stopped after 4000 decisions (about 4.5 minutes) before anyone has 21 points, so being ahead counts as a win. **It defends well but rarely attacks**, and it doesn't beat an almost perfect opponent. In play tests by the author, it replaced a more aggressive version that missed easy balls. Details: [docs/exam.json](docs/exam.json), and the first short run in [docs/exam-short-run.json](docs/exam-short-run.json).
 
-The last runs added opponents that make human mistakes and a small bonus for steep shots; the code in this repository is the version before that.
+The last training runs added opponents that make human mistakes and a small bonus for steep shots.
 
 The video and the animation show the stage 1 model.
 

@@ -13,7 +13,7 @@ against the Atari CPU (same validation games, at most 1 point below the starting
 import argparse, copy, json, os, signal, time
 import numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 from . import shipped
-from .duel import Match
+from .duel import STEEP, Match
 from .exam import KINDS, exam, load, show, summary
 from .network import DQN
 from .night_guard import NightGuard, safe_replace
@@ -64,10 +64,10 @@ def run(a):
     opt = torch.optim.Adam(q.parameters(), lr=a.lr, eps=1.5e-4)
     st = {"step": 0, "history": [], "best": None, "pool": [copy.deepcopy(start_net.state_dict())]}
     if os.path.exists(ck):
-        c = torch.load(ck, map_location=dev, weights_only=False); q.load_state_dict(c["q"]); opt.load_state_dict(c["opt"]); st = c["state"]
+        c = torch.load(ck, map_location="cpu", weights_only=False); q.load_state_dict(c["q"]); opt.load_state_dict(c["opt"]); st = c["state"]
         print(f"resuming from decision {st['step']} (the memory refills first)", flush=True)
     tq = copy.deepcopy(q); past = DQN((4, 84, 84), 6).eval(); rng = np.random.default_rng([a.seed, st["step"]])
-    guard = NightGuard("PongMind self-play", a.steps, status_dir=a.run, busy_cpu=a.busy_cpu); stop = []
+    guard = NightGuard("PongMind self-play", a.steps, status_dir=a.run, busy_cpu=a.busy_cpu, check_every=32_000); stop = []
     signal.signal(signal.SIGINT, lambda *_: stop.append(1)); signal.signal(signal.SIGTERM, lambda *_: stop.append(1))
 
     def new_left():
@@ -94,7 +94,7 @@ def run(a):
     t0 = time.time()
     if not st["history"]: examine()
     games = [new_match(i) for i in range(a.envs)]; first = np.ones(a.envs, bool); eps = np.geomspace(0.005, 0.1, a.envs)
-    mem = Memory(a.envs, a.memory // a.envs); pick_past(); updates = last = 0; warm = a.warmup // a.envs; pts = [0, 0]
+    mem = Memory(a.envs, a.memory // a.envs); pick_past(); updates = last = 0; warm = a.warmup // a.envs; pts = [0, 0, 0, 0]
     while st["step"] < a.steps and not stop and (not a.minutes or time.time() - t0 < a.minutes * 60):
         if guard.tick(st["step"]): break
         S = np.stack([g.stack for g in games])
@@ -106,7 +106,9 @@ def run(a):
             for g, x in zip(fr, la): g.left.action = x if rng.random() > 0.02 else int(rng.integers(6))
         R, D = np.zeros(a.envs, np.float32), np.zeros(a.envs, bool)
         for i, g in enumerate(games): R[i], D[i] = g.step(int(act[i]))
-        D |= np.array([g.decisions >= 6000 for g in games]); mem.add(S[:, -1], act, np.sign(R), D, first); first = D.copy()
+        shots = [g.shot for g in games if g.shot is not None]; pts[2] += len(shots); pts[3] += sum(s >= STEEP for s in shots)
+        bonus = np.array([a.steep if g.shot is not None and g.shot >= STEEP else 0.0 for g in games], np.float32)
+        D |= np.array([g.decisions >= 6000 for g in games]); mem.add(S[:, -1], act, np.sign(R) - a.hurry + bonus, D, first); first = D.copy()
         pts[0] += int((R < 0).sum()); pts[1] += int((R > 0).sum())
         for i in np.flatnonzero(D): games[i] = new_match(i)
         st["step"] += a.envs
@@ -118,7 +120,7 @@ def run(a):
                 opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(q.parameters(), 10); opt.step(); updates += 1
                 if updates % 500 == 0: tq.load_state_dict(q.state_dict())
         if st["step"] % 8000 < a.envs:
-            print(f"decision {st['step']:>8}  points left {pts[0]} - {pts[1]} AI  {st['step'] and (time.time() - t0) / 60:.1f} min", flush=True); pts = [0, 0]; pick_past()
+            print(f"decision {st['step']:>8}  points left {pts[0]} - {pts[1]} AI  steep {pts[3] / max(pts[2], 1):.0%} of {pts[2]}  {st['step'] and (time.time() - t0) / 60:.1f} min", flush=True); pts = [0, 0, 0, 0]; pick_past()
         if st["step"] // a.exam_every > last // a.exam_every if last else st["step"] >= (st["history"][-1]["step"] // a.exam_every + 1) * a.exam_every:
             last = st["step"]; examine(); st["pool"] = st["pool"][:1] + st["pool"][1:][-7:] + [{k: v.cpu().clone() for k, v in q.state_dict().items()}]; checkpoint()
     checkpoint()
@@ -132,6 +134,8 @@ if __name__ == "__main__":
     p.add_argument("--minutes", type=float, default=0, help="stop after this time (0 = no limit)"); p.add_argument("--envs", type=int, default=16)
     p.add_argument("--memory", type=int, default=100_000, help="pictures kept (100000 = 0.7 GB)"); p.add_argument("--warmup", type=int, default=8000)
     p.add_argument("--updates", type=int, default=4, help="lessons per 16 decisions"); p.add_argument("--lr", type=float, default=1e-4)
+    p.add_argument("--steep", type=float, default=0.05, help="bonus for each steep shot (a point is worth 1)")
+    p.add_argument("--hurry", type=float, default=0.002, help="cost of every decision: long rallies are not free (0.002 = at most 0.2 in total, a lost point costs 1)")
     p.add_argument("--exam-every", type=int, default=100_000); p.add_argument("--games", type=int, default=10); p.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     p.add_argument("--busy-cpu", type=float, default=50.0, help="pause when other programs use more than this %% of the processor")
     p.add_argument("--device", default="cpu", choices=("cpu", "mps", "cuda")); p.add_argument("--seed", type=int, default=0)

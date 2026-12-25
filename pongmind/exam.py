@@ -17,7 +17,9 @@ from .players import STYLES, UNSEEN, Frozen, Scripted
 
 SEED0, LIMIT = 900_000, 4000                # a game still running after 4000 decisions (about 4.5 min) counts as unfinished
 EPS = 0.0                                   # no random actions, as on the website: adding 1% hid repeated losses during development
-KINDS = ("atari",) + STYLES + ("past", UNSEEN)
+HUMAN = {"tracker-h": "tracker", "kickoff-h": "kickoff"}   # the same styles, but they miss more on steep shots, like a person
+WOBBLE = 3.0
+KINDS = ("atari",) + STYLES + tuple(HUMAN) + ("past", UNSEEN)
 
 
 def load(path):
@@ -27,7 +29,8 @@ def load(path):
 
 def make_left(kind):
     if kind == "atari": return None
-    return Frozen() if kind == "past" else Scripted(kind, delay=(8, 8), error=(1.0, 1.0))
+    w = WOBBLE if kind in HUMAN else 0.0
+    return Frozen() if kind == "past" else Scripted(HUMAN.get(kind, kind), delay=(8, 8), error=(1.0, 1.0), wobble=(w, w))
 
 
 def exam(net, kinds=KINDS, games=20, seed0=SEED0, batch=24, past=None):

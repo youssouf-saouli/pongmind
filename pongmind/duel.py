@@ -52,6 +52,9 @@ class LeftPaddle:
     def _add(self, d): self.y = max(Y_MIN, min(Y_MAX, self.y + d))
 
 
+STEEP = 1.5                                      # rows per column: a shot this steep is hard to reach
+
+
 class Match:
     """One game: right = actions given to step(); left = a player from players.py, or None for the Atari CPU."""
     def __init__(self, seed, left=None, noops=30, mirrored=False):
@@ -60,6 +63,7 @@ class Match:
 
     def reset(self, left=None):
         self.ale.reset_game(); self.left, self.pad = left, LeftPaddle(); self.score = [0, 0]; self.decisions = 0
+        self.ball, self.shot = None, None        # last ball position and direction; steepness of the shot the AI has just played, once per shot
         if left is not None: left.reset(self.rng)
         for _ in range(self.rng.integers(0, self.noops + 1)): self._frame(0)
         s = self.ale.getScreenGrayscale().reshape(210, 160); f = small(s)
@@ -91,5 +95,16 @@ class Match:
         if k == 3: s = np.maximum(s, before)
         self.stack = np.concatenate([self.stack[1:], small(s)[None]])
         if self.mirrored: self.mstack = np.concatenate([self.mstack[1:], small(mirror(s))[None]])
-        self.decisions += 1
+        self._watch_shot(bool(total)); self.decisions += 1
         return total, self.ale.game_over()
+
+    def _watch_shot(self, scored):
+        """self.shot = steepness just after the AI hits the ball (measured one decision later), otherwise None."""
+        ram = self.ale.getRAM(); x, y = int(ram[BALL_X]), int(ram[BALL_Y]); self.shot = None
+        if scored or not y: self.ball = None; return
+        if self.ball is None: self.ball = (x, y, 0); return
+        px, py, state = self.ball; dx = x - px                # state: 1 = coming to the AI, 2 = just hit
+        if dx < 0 and state == 2: self.shot = abs(y - py) / -dx; state = 0
+        elif dx < 0 and state == 1: state = 2
+        elif dx > 0: state = 1
+        self.ball = (x, y, state)
